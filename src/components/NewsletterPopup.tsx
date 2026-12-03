@@ -137,9 +137,6 @@ export function NewsletterPopup({ market }: { market: NewsletterMarket }) {
       ) : (
         <form className="nl-form" onSubmit={submit} noValidate>
           <p className="nl-sub">{cfg.sub}</p>
-          <ul className="nl-perks">
-            {cfg.perks.map((p) => <li key={p}>{p}</li>)}
-          </ul>
           <div className="nl-row">
             <input
               ref={inputRef}
