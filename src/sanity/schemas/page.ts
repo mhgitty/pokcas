@@ -908,6 +908,32 @@ export const bodyField = defineField({
     },
     {
       type: 'object',
+      name: 'youtubeBlock',
+      title: '▶️ YouTube video',
+      fields: [
+        {
+          name: 'url', title: 'YouTube URL', type: 'url',
+          description: 'Paste any YouTube link (watch, youtu.be, Shorts). Add ?t=90 to start at 1:30.',
+          validation: (r: any) => r.required().uri({ scheme: ['http', 'https'] }).custom((v: string) =>
+            !v || /(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/)[\w-]{11}/.test(v) || 'Not a valid YouTube link'),
+        },
+        { name: 'title', title: 'Title (optional)', type: 'string', description: 'Shown above the video' },
+        { name: 'caption', title: 'Caption (optional)', type: 'text', rows: 2, description: 'Shown below the video' },
+        { name: 'start', title: 'Start at (seconds, optional)', type: 'number', validation: (r: any) => r.min(0).integer() },
+        {
+          name: 'aspect', title: 'Format', type: 'string', initialValue: '16:9',
+          options: { list: [{ title: 'Landscape 16:9', value: '16:9' }, { title: 'Vertical / Shorts 9:16', value: '9:16' }], layout: 'radio', direction: 'horizontal' },
+        },
+      ],
+      preview: {
+        select: { title: 'title', url: 'url' },
+        prepare({ title, url }: any) {
+          return { title: `▶️ ${title || 'YouTube video'}`, subtitle: url }
+        },
+      },
+    },
+    {
+      type: 'object',
       name: 'gameEmbedBlock',
       title: '🎲 Game (self-hosted)',
       fields: [
