@@ -92,6 +92,7 @@ export function CmsPageView({ page, settings, hreflangScript, slug, homeHref, la
       <HreflangHead script={hreflangScript} />
       <HeroSection
         title={page.title}
+        image={(page as any)?.featuredImage}
         intro={page.intro ?? undefined}
         author={author}
         factChecker={factChecker}

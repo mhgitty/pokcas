@@ -5,6 +5,7 @@ import { media } from 'sanity-plugin-media'
 import { schemaTypes } from './src/sanity/schemas'
 import { WideStudioLayout } from './src/sanity/StudioLayout'
 import { previewAction } from './src/sanity/previewAction'
+import { MOVE_TO_DRAFT_TYPES, moveToDraftAction } from './src/sanity/moveToDraftAction'
 
 export default defineConfig({
   name: 'default',
@@ -544,10 +545,15 @@ export default defineConfig({
   document: {
     actions: (prev, ctx) => {
       const PREVIEW_TYPES = ['homepage', 'post', 'page', 'bookmaker', 'bonus', 'paymentMethod', 'software', 'countryHomepage', 'casinoGame', 'casinoGuide', 'slotmachine']
+      // Sanity's own Unpublish is hidden in the Drafts view and refuses documents
+      // that are linked from menus or hreflang groups, so replace it where it matters.
+      const actions = MOVE_TO_DRAFT_TYPES.includes(ctx.schemaType)
+        ? prev.map((a) => (a.action === 'unpublish' ? moveToDraftAction : a))
+        : prev
       if (PREVIEW_TYPES.includes(ctx.schemaType)) {
-        return [previewAction, ...prev]
+        return [previewAction, ...actions]
       }
-      return prev
+      return actions
     },
   },
 

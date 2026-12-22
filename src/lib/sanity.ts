@@ -1,5 +1,6 @@
 import { createClient } from 'next-sanity'
 import { cache } from 'react'
+import { pruneMenus } from './menus'
 
 const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID!
 const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET!
@@ -148,7 +149,7 @@ const COMPARISON_TABLE_FRAGMENT = `
   heroCompareButton, heroCompareButtonText,
   "comparisonTable": comparisonTemplate-> {
     tableType,
-    bonuses[]-> {
+    bonuses[defined(@->_id)]-> {
       _id, title, slug, active,
       oddsBonusTitel, minimumOdds, minimumIndbetaling, gennemspilskrav,
       offerUrl, terms, casinoNavn,
@@ -156,16 +157,16 @@ const COMPARISON_TABLE_FRAGMENT = `
       "kampagneBillede": kampagneBillede { "url": asset->url, alt },
       "bookmaker": bookmaker-> { name, slug }
     },
-    bookmakers[]-> {
+    bookmakers[defined(@->_id)]-> {
       _id, name, slug, usp, score,
       indbetalingsbonus, minIndbetaling, gennemspilskrav,
       url, terms, market,
       "logo": logo { "url": asset->url, alt },
-      "paymentMethods": paymentMethods[]-> {
+      "paymentMethods": paymentMethods[defined(@->_id)]-> {
         _id, name, "slug": slug.current,
         "logo": logo { "url": asset->url, alt }
       },
-      "software": software[]-> {
+      "software": software[defined(@->_id)]-> {
         _id, name, "slug": slug.current,
         "logo": logo { "url": asset->url, alt }
       }
@@ -220,7 +221,7 @@ const PAGE_FIELDS = `
   "a3Title": parent->parent->parent->title,
   "a4Slug": parent->parent->parent->parent->slug.current,
   "a4Title": parent->parent->parent->parent->title,
-  "featuredImage": featuredImage { "url": asset->url, alt },
+  "featuredImage": featuredImage { "url": asset->url, alt, "width": asset->metadata.dimensions.width, "height": asset->metadata.dimensions.height },
   "lastUpdated": _updatedAt,
   "dateModified": _updatedAt,
   "datePublished": coalesce(publishedAt, _createdAt),
@@ -348,15 +349,19 @@ export async function getBonusBySlug(slug: string) {
 // Wrapped in React cache() so Navbar + Footer share one fetch per page render.
 
 // ── Header nav projection (nested children → multi-level sub-menus) ──────────────
+// True when a menu item points at a document that is not published (anymore).
+const NAV_TARGET_MISSING = `"targetMissing": ${['pageRef', 'bookmakerRef', 'softwareRef', 'paymentMethodRef', 'postRef', 'casinoGuideRef']
+  .map((f) => `(defined(${f}) && !defined(${f}->_id))`)
+  .join(' || ')}`
 const navSlugFields = (m: boolean) =>
-  `"pageSlug": pageRef->slug.current, "pageParentSlug": pageRef->parent->slug.current, "pageParent2Slug": pageRef->parent->parent->slug.current, "pageParent3Slug": pageRef->parent->parent->parent->slug.current, "pageParent4Slug": pageRef->parent->parent->parent->parent->slug.current, ${m ? '"pageMarket": pageRef->market, ' : ''}"bookmakerSlug": bookmakerRef->slug.current, "softwareSlug": softwareRef->slug.current, "paymentMethodSlug": paymentMethodRef->slug.current, "postSlug": postRef->slug.current, "casinoGuideSlug": casinoGuideRef->slug.current, "casinoGuideMarket": casinoGuideRef->market`
+  `"pageSlug": pageRef->slug.current, "pageParentSlug": pageRef->parent->slug.current, "pageParent2Slug": pageRef->parent->parent->slug.current, "pageParent3Slug": pageRef->parent->parent->parent->slug.current, "pageParent4Slug": pageRef->parent->parent->parent->parent->slug.current, ${m ? '"pageMarket": pageRef->market, ' : ''}"bookmakerSlug": bookmakerRef->slug.current, "softwareSlug": softwareRef->slug.current, "paymentMethodSlug": paymentMethodRef->slug.current, "postSlug": postRef->slug.current, "casinoGuideSlug": casinoGuideRef->slug.current, "casinoGuideMarket": casinoGuideRef->market, ${NAV_TARGET_MISSING}`
 const navChildren = (depth: number, m: boolean): string =>
   depth <= 0 ? '' : `, children[] { label, url, ${navSlugFields(m)}${navChildren(depth - 1, m)} }`
 const headerNavProjection = (m: boolean) =>
   `headerNav[] { label, url, isHighlighted, icon, ${navSlugFields(m)}${navChildren(3, m)} }`
 
 export const getSiteSettings = cache(async () => {
-  return client.fetch(
+  return pruneMenus(await client.fetch(
     `*[_type == "siteSettings"][0] {
       "logoUrl": logo.asset->url,
       "logoWhiteUrl": logoWhite.asset->url,
@@ -381,7 +386,7 @@ export const getSiteSettings = cache(async () => {
           "bookmakerSlug": bookmakerRef->slug.current,
           "softwareSlug": softwareRef->slug.current,
           "paymentMethodSlug": paymentMethodRef->slug.current,
-          "postSlug": postRef->slug.current, "casinoGuideSlug": casinoGuideRef->slug.current, "casinoGuideMarket": casinoGuideRef->market,
+          "postSlug": postRef->slug.current, "casinoGuideSlug": casinoGuideRef->slug.current, "casinoGuideMarket": casinoGuideRef->market, ${NAV_TARGET_MISSING},
         }
       },
       footerLongDisclaimer,
@@ -408,12 +413,12 @@ export const getSiteSettings = cache(async () => {
         "bookmakerSlug": bookmakerRef->slug.current,
         "softwareSlug": softwareRef->slug.current,
         "paymentMethodSlug": paymentMethodRef->slug.current,
-        "postSlug": postRef->slug.current, "casinoGuideSlug": casinoGuideRef->slug.current, "casinoGuideMarket": casinoGuideRef->market,
+        "postSlug": postRef->slug.current, "casinoGuideSlug": casinoGuideRef->slug.current, "casinoGuideMarket": casinoGuideRef->market, ${NAV_TARGET_MISSING},
       }
     }`,
     {},
     { next: { revalidate: 3600 } }
-  )
+  ))
 })
 
 // ─── Homepage ─────────────────────────────────────────────────────────────────
@@ -704,7 +709,7 @@ export async function getSoftwareBySlug(slug: string) {
       "intro": intro[] { ..., _type == "image" => { ..., "url": asset->url } },
       "body": body[] { ..., _type == "image" => { ..., "url": asset->url } },
       "logo": logo { "url": asset->url, alt },
-      "casinos": casinos[]-> {
+      "casinos": casinos[defined(@->_id)]-> {
         _id, name, slug, score, usp, url,
         "logo": logo { "url": asset->url, alt }
       }
@@ -781,7 +786,7 @@ export async function getAuthorPaths() {
 // ─── Market settings & country homepage ──────────────────────────────────────
 
 export async function getMarketSettings(market: 'ca' | 'au' | 'uk') {
-  return client.fetch(
+  return pruneMenus(await client.fetch(
     `*[_type == "marketSettings" && _id == $id][0] {
       market, footerTagline, footerNote, footerDisclaimer, socialLinks,
       footerLongDisclaimer,
@@ -807,7 +812,7 @@ export async function getMarketSettings(market: 'ca' | 'au' | 'uk') {
           "bookmakerSlug": bookmakerRef->slug.current,
           "softwareSlug": softwareRef->slug.current,
           "paymentMethodSlug": paymentMethodRef->slug.current,
-          "postSlug": postRef->slug.current, "casinoGuideSlug": casinoGuideRef->slug.current, "casinoGuideMarket": casinoGuideRef->market,
+          "postSlug": postRef->slug.current, "casinoGuideSlug": casinoGuideRef->slug.current, "casinoGuideMarket": casinoGuideRef->market, ${NAV_TARGET_MISSING},
         }
       },
       footerBottomNav[] {
@@ -821,12 +826,12 @@ export async function getMarketSettings(market: 'ca' | 'au' | 'uk') {
         "bookmakerSlug": bookmakerRef->slug.current,
         "softwareSlug": softwareRef->slug.current,
         "paymentMethodSlug": paymentMethodRef->slug.current,
-        "postSlug": postRef->slug.current, "casinoGuideSlug": casinoGuideRef->slug.current, "casinoGuideMarket": casinoGuideRef->market,
+        "postSlug": postRef->slug.current, "casinoGuideSlug": casinoGuideRef->slug.current, "casinoGuideMarket": casinoGuideRef->market, ${NAV_TARGET_MISSING},
       }
     }`,
     { id: `${market}-settings` },
     { next: { revalidate: 3600 } }
-  )
+  ))
 }
 
 export async function getCountryHomepage(market: 'ca' | 'au' | 'uk') {
@@ -885,11 +890,11 @@ export async function getBookmakerBySlugCa(slug: string) {
       "logo": logo { "url": asset->url, alt },
       "ogImage": ogImage { "url": asset->url, alt },
       metaTitle, metaDescription,
-      "paymentMethods": paymentMethods[]-> {
+      "paymentMethods": paymentMethods[defined(@->_id)]-> {
         _id, name, slug,
         "logo": logo { "url": asset->url, alt }
       },
-      "software": software[]-> {
+      "software": software[defined(@->_id)]-> {
         _id, name, slug,
         "logo": logo { "url": asset->url, alt }
       }
@@ -980,7 +985,7 @@ export async function getSoftwareBySlugCa(slug: string) {
       "intro": intro[] { ..., _type == "image" => { ..., "url": asset->url } },
       "body": body[] { ..., _type == "image" => { ..., "url": asset->url } },
       "logo": logo { "url": asset->url, alt },
-      "casinos": casinos[]-> {
+      "casinos": casinos[defined(@->_id)]-> {
         _id, name, slug, score, usp, url,
         "logo": logo { "url": asset->url, alt }
       }
@@ -1018,11 +1023,11 @@ export async function getBookmakerBySlugAu(slug: string) {
       "logo": logo { "url": asset->url, alt },
       "ogImage": ogImage { "url": asset->url, alt },
       metaTitle, metaDescription,
-      "paymentMethods": paymentMethods[]-> {
+      "paymentMethods": paymentMethods[defined(@->_id)]-> {
         _id, name, slug,
         "logo": logo { "url": asset->url, alt }
       },
-      "software": software[]-> {
+      "software": software[defined(@->_id)]-> {
         _id, name, slug,
         "logo": logo { "url": asset->url, alt }
       }
@@ -1113,7 +1118,7 @@ export async function getSoftwareBySlugAu(slug: string) {
       "intro": intro[] { ..., _type == "image" => { ..., "url": asset->url } },
       "body": body[] { ..., _type == "image" => { ..., "url": asset->url } },
       "logo": logo { "url": asset->url, alt },
-      "casinos": casinos[]-> {
+      "casinos": casinos[defined(@->_id)]-> {
         _id, name, slug, score, usp, url,
         "logo": logo { "url": asset->url, alt }
       }
@@ -1156,7 +1161,7 @@ const CASINO_GAME_FIELDS = `
   "intro": intro[] { ..., _type == "image" => { ..., "url": asset->url } },
   "body":  body[]  { ..., _type == "image" => { ..., "url": asset->url } },
   metaTitle, metaDescription,
-  "casinos": casinos[]-> {
+  "casinos": casinos[defined(@->_id)]-> {
     _id, name, slug, usp, url,
     "logo": logo { "url": asset->url, alt }
   }
@@ -1212,12 +1217,12 @@ const SLOTMACHINE_FIELDS = `
   "intro": intro[] { ..., _type == "image" => { ..., "url": asset->url } },
   "body":  body[]  { ..., _type == "image" => { ..., "url": asset->url } },
   metaTitle, metaDescription,
-  "casinos": casinos[]-> {
+  "casinos": casinos[defined(@->_id)]-> {
     _id, name, slug, usp, score, market,
     indbetalingsbonus, minIndbetaling, gennemspilskrav, url, terms,
     "logo": logo { "url": asset->url, alt },
-    "paymentMethods": paymentMethods[]-> { _id, name, "slug": slug.current, "logo": logo { "url": asset->url, alt } },
-    "software": software[]-> { _id, name, "slug": slug.current, "logo": logo { "url": asset->url, alt } }
+    "paymentMethods": paymentMethods[defined(@->_id)]-> { _id, name, "slug": slug.current, "logo": logo { "url": asset->url, alt } },
+    "software": software[defined(@->_id)]-> { _id, name, "slug": slug.current, "logo": logo { "url": asset->url, alt } }
   }
 `
 
@@ -1347,11 +1352,11 @@ export async function getBookmakerBySlugUk(slug: string) {
       "logo": logo { "url": asset->url, alt },
       "ogImage": ogImage { "url": asset->url, alt },
       metaTitle, metaDescription,
-      "paymentMethods": paymentMethods[]-> {
+      "paymentMethods": paymentMethods[defined(@->_id)]-> {
         _id, name, slug,
         "logo": logo { "url": asset->url, alt }
       },
-      "software": software[]-> {
+      "software": software[defined(@->_id)]-> {
         _id, name, slug,
         "logo": logo { "url": asset->url, alt }
       }
@@ -1442,7 +1447,7 @@ export async function getSoftwareBySlugUk(slug: string) {
       "intro": intro[] { ..., _type == "image" => { ..., "url": asset->url } },
       "body": body[] { ..., _type == "image" => { ..., "url": asset->url } },
       "logo": logo { "url": asset->url, alt },
-      "casinos": casinos[]-> {
+      "casinos": casinos[defined(@->_id)]-> {
         _id, name, slug, score, usp, url,
         "logo": logo { "url": asset->url, alt }
       }

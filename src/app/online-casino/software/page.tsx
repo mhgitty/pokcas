@@ -71,6 +71,7 @@ export default async function SoftwareIndexPage() {
       <HeroSection
         buttons={heroButtonsFor(page)}
         title={page.title}
+        image={(page as any)?.featuredImage}
         intro={page.intro}
         author={author}
         factChecker={page.factChecker}

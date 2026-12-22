@@ -20,6 +20,7 @@ export async function POST(req: NextRequest) {
     revalidatePath('/sitemap.xml')
     revalidatePath('/sitemap-ca.xml')
     revalidatePath('/sitemap-au.xml')
+    revalidatePath('/sitemap-uk.xml')
 
     const specific: string[] = []
 

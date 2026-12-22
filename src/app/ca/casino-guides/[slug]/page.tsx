@@ -82,6 +82,7 @@ export default async function CaCasinoGuidePage({ params }: Props) {
       <HeroSection
         buttons={heroButtonsFor(guide)}
         title={guide.title}
+        image={(guide as any)?.featuredImage}
         intro={(guide as any).intro ?? undefined}
         author={author}
         factChecker={factChecker}

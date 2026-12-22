@@ -69,6 +69,7 @@ export default async function AuReviewsPage() {
       <HeroSection
         buttons={heroButtonsFor(page)}
         title={title}
+        image={(page as any)?.featuredImage}
         intro={intro}
         author={author}
         updatedAt={(page as any)?.lastUpdated ?? null}

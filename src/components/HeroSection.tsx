@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import { replaceDateVars } from '@/lib/dateVars'
 import { Breadcrumbs } from './Breadcrumbs'
 import { AuthorBar } from './AuthorBar'
@@ -14,11 +15,13 @@ interface HeroSectionProps {
   author?: { name: string; slug?: { current: string } | null; linkedin?: string | null; imageUrl?: string | null } | null
   factChecker?: { name: string; slug?: { current: string } | null; linkedin?: string | null; imageUrl?: string | null } | null
   breadcrumbs?: Crumb[]
+  /** Featured image from Sanity: beside the text on desktop, below it on mobile. */
+  image?: { url?: string | null; alt?: string | null; width?: number | null; height?: number | null } | null
   /** Optional anchor buttons below the text that scroll to sections on the page. */
   buttons?: { text: string; targetId: string; variant?: 'solid' | 'outline' }[] | null
 }
 
-export function HeroSection({ title, intro, eyebrow, updatedAt, narrow = false, author, factChecker, breadcrumbs, buttons }: HeroSectionProps) {
+export function HeroSection({ title, intro, eyebrow, updatedAt, narrow = false, author, factChecker, breadcrumbs, buttons, image }: HeroSectionProps) {
   const maxWidth = narrow ? '760px' : '1250px'
   const hasAuthorBar = author || factChecker || updatedAt
   const hasIntro = Array.isArray(intro) ? intro.length > 0 : !!intro
@@ -31,6 +34,9 @@ export function HeroSection({ title, intro, eyebrow, updatedAt, narrow = false, 
       <div style={{ maxWidth, margin: '0 auto' }}>
 
         {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumbs crumbs={breadcrumbs} />}
+
+        <div className={image?.url ? 'hero-with-image' : undefined}>
+        <div className="hero-text">
 
         {eyebrow && (
           <div style={{
@@ -100,6 +106,20 @@ export function HeroSection({ title, intro, eyebrow, updatedAt, narrow = false, 
             </div>
           </div>
         )}
+
+        </div>
+        {image?.url && (
+          <Image
+            className="hero-image"
+            src={image.url}
+            alt={replaceDateVars(image.alt || title)}
+            width={image.width || 1200}
+            height={image.height || 1200}
+            sizes="320px"
+            priority
+          />
+        )}
+        </div>
 
       </div>
     </section>
