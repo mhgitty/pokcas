@@ -76,7 +76,6 @@ export default async function CaPaymentMethodsIndexPage() {
       <HeroSection
         buttons={heroButtonsFor(page)}
         title={page.title}
-        image={(page as any)?.featuredImage}
         intro={page.intro ?? undefined}
         author={author}
         factChecker={(page as any).factChecker ?? null}

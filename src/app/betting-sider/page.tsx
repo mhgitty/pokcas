@@ -82,7 +82,6 @@ export default async function BettingSiderPage() {
       <Navbar />
       <HeroSection
         title={page.title}
-        image={(page as any)?.featuredImage}
         intro={page.intro}
         author={author}
         updatedAt={(page as any).lastUpdated ?? null}

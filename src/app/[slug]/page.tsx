@@ -216,7 +216,6 @@ export default async function SlugPage({ params }: Props) {
       <HeroSection
         buttons={heroButtonsFor(page)}
         title={page.title}
-        image={(page as any)?.featuredImage}
         intro={page.intro}
         author={author}
         factChecker={page.factChecker}

@@ -109,7 +109,6 @@ export default async function CaBonusSlugPage({ params }: Props) {
         <HeroSection
           buttons={heroButtonsFor(page)}
           title={page.title}
-          image={(page as any)?.featuredImage}
           intro={(page as any).intro ?? undefined}
           author={author}
           factChecker={factChecker}

@@ -54,8 +54,7 @@ export const casinoGuideType = defineType({
     defineField({ name: 'metaTitle', title: 'Meta title', type: 'string', group: 'seo' }),
     defineField({ name: 'metaDescription', title: 'Meta description', type: 'text', rows: 3, group: 'seo' }),
     defineField({
-      name: 'featuredImage', title: 'Featured image', type: 'image', group: 'seo',
-      description: 'Shown at the top of the page and when the page is shared (OG image).',
+      name: 'featuredImage', title: 'OG image', type: 'image', group: 'seo',
       options: { hotspot: true },
       fields: [defineField({ name: 'alt', title: 'Alt text', type: 'string' })],
     }),

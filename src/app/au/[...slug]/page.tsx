@@ -118,7 +118,6 @@ export default async function CaSlugPage({ params }: Props) {
       <HreflangHead script={hreflangScript} />
       <HeroSection
         title={page.title}
-        image={(page as any)?.featuredImage}
         intro={page.intro ?? undefined}
         author={author}
         factChecker={factChecker}

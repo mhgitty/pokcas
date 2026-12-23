@@ -75,7 +75,6 @@ export default async function PaymentMethodsIndexPage() {
       <HeroSection
         buttons={heroButtonsFor(page)}
         title={page.title}
-        image={(page as any)?.featuredImage}
         intro={page.intro}
         author={author}
         factChecker={page.factChecker}

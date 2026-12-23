@@ -101,7 +101,6 @@ export default async function DynamicPage({ params }: Props) {
       <Navbar />
       <HeroSection
         title={page.title}
-        image={(page as any)?.featuredImage}
         intro={page.intro}
         author={author}
         factChecker={page.factChecker}

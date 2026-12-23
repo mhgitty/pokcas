@@ -221,7 +221,7 @@ const PAGE_FIELDS = `
   "a3Title": parent->parent->parent->title,
   "a4Slug": parent->parent->parent->parent->slug.current,
   "a4Title": parent->parent->parent->parent->title,
-  "featuredImage": featuredImage { "url": asset->url, alt, "width": asset->metadata.dimensions.width, "height": asset->metadata.dimensions.height },
+  "featuredImage": featuredImage { "url": asset->url, alt },
   "lastUpdated": _updatedAt,
   "dateModified": _updatedAt,
   "datePublished": coalesce(publishedAt, _createdAt),

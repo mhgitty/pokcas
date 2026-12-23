@@ -75,7 +75,6 @@ export default async function ReviewPage() {
       <Navbar />
       <HeroSection
         title={title}
-        image={(page as any)?.featuredImage}
         intro={intro}
         author={author}
         updatedAt={(page as any)?.lastUpdated ?? null}
