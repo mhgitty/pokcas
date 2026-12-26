@@ -5,6 +5,7 @@ import { media } from 'sanity-plugin-media'
 import { schemaTypes } from './src/sanity/schemas'
 import { WideStudioLayout } from './src/sanity/StudioLayout'
 import { previewAction } from './src/sanity/previewAction'
+import { urlSearchClientFactory } from './src/sanity/urlSearch'
 import { MOVE_TO_DRAFT_TYPES, moveToDraftAction } from './src/sanity/moveToDraftAction'
 
 export default defineConfig({
@@ -14,6 +15,9 @@ export default defineConfig({
 
   projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID!,
   dataset: process.env.NEXT_PUBLIC_SANITY_DATASET!,
+
+  // Search in the Studio matches on the URL only
+  unstable_clientFactory: urlSearchClientFactory,
 
   // Market-aware initial value templates so new pages created inside a market
   // section automatically get the correct market pre-filled.
